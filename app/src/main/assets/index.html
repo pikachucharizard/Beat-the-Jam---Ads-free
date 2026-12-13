@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jam Check SG</title>
+<style>
+  :root{
+    --bg:#0F172A; --card:#1E293B; --card2:#273449; --line:#334155;
+    --text:#E2E8F0; --muted:#94A3B8; --accent:#38BDF8;
+    --l0:#22C55E; --l1:#EAB308; --l2:#F97316; --l3:#EF4444;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Roboto,sans-serif;font-size:15px}
+  header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 8px;display:flex;align-items:center;justify-content:space-between}
+  header h1{font-size:19px;margin:0;font-weight:700}
+  header .upd{font-size:12px;color:var(--muted)}
+  main{padding:4px 12px 90px;max-width:900px;margin:0 auto}
+  nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0B1222;border-top:1px solid var(--line);z-index:6}
+  nav button{flex:1;background:none;border:0;color:var(--muted);padding:10px 0 14px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px}
+  nav button .ic{font-size:20px;line-height:1}
+  nav button.on{color:var(--accent)}
+  .tab{display:none}.tab.on{display:block}
+  .card{background:var(--card);border-radius:14px;padding:14px;margin:10px 0}
+  .grid{display:grid;grid-template-columns:1fr;gap:10px}
+  @media (min-width:600px){.grid{grid-template-columns:1fr 1fr}}
+  .grid .card{margin:0}
+  h2{font-size:15px;margin:18px 4px 6px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+  .route{display:flex;flex-direction:column;gap:8px}
+  .route .top{display:flex;justify-content:space-between;align-items:center}
+  .route .name{font-weight:700;font-size:16px}
+  .route .dir{color:var(--muted);font-size:13px}
+  .pill{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#0B1222}
+  .big{font-size:30px;font-weight:800}
+  .big small{font-size:14px;font-weight:500;color:var(--muted)}
+  .sub{color:var(--muted);font-size:13px}
+  .btn{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+  .btn.primary{background:var(--accent);color:#0B1222;border:0;font-weight:700}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .cams{display:grid;grid-template-columns:1fr;gap:10px}
+  @media (min-width:600px){.cams{grid-template-columns:1fr 1fr}}
+  .cam{background:var(--card);border-radius:14px;overflow:hidden}
+  .cam img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000}
+  .cam .cap{padding:8px 12px;display:flex;justify-content:space-between;font-size:13px}
+  .cam .cap span:last-child{color:var(--muted)}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}
+  .chip{flex:0 0 auto;padding:7px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--text);font-size:13px}
+  .chip.on{background:var(--accent);color:#0B1222;border-color:var(--accent);font-weight:700}
+  .bars{display:flex;align-items:flex-end;gap:2px;height:150px;padding-top:8px}
+  .bar{flex:1;border-radius:3px 3px 0 0;position:relative;min-height:6px}
+  .bar.now{outline:2px solid #fff;outline-offset:1px}
+  .bar.learned::after{content:'';position:absolute;top:-7px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
+  .hours{display:flex;gap:2px;font-size:10px;color:var(--muted);margin-top:4px}
+  .hours span{flex:1;text-align:center}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  input[type=text],input[type=password]{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:14px}
+  label.sw{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+  .note{font-size:13px;color:var(--muted);line-height:1.5}
+  .note b{color:var(--text)}
+  .err{color:#FCA5A5;font-size:13px}
+  #viewer{position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:20;display:none;flex-direction:column;justify-content:center;align-items:center}
+  #viewer img{max-width:100%;max-height:85vh}
+  #viewer div{color:var(--muted);margin-top:10px;font-size:13px}
+  .spin{display:inline-block;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Jam Check SG</h1>
+  <div class="row"><span class="upd" id="upd"></span><button class="btn" id="refreshBtn">↻</button></div>
+</header>
+
+<main>
+  <!-- LIVE -->
+  <section class="tab on" id="tab-live">
+    <div id="liveNoKey" class="card note" style="display:none">
+      <b>Live jam times need a Google Maps key.</b> Add one in Settings to see minutes-to-clear for each crossing.
+      Until then, check the cameras below or tap “Open in Maps”.
+    </div>
+    <h2>Causeway (Woodlands)</h2>
+    <div class="grid" id="live-cw"></div>
+    <h2>2nd Link (Tuas)</h2>
+    <div class="grid" id="live-sl"></div>
+    <h2>Key cameras</h2>
+    <div class="cams" id="live-cams"></div>
+  </section>
+
+  <!-- CAMERAS -->
+  <section class="tab" id="tab-cams">
+    <h2>Causeway / Woodlands</h2>
+    <div class="cams" id="cams-cw"></div>
+    <h2>2nd Link / Tuas</h2>
+    <div class="cams" id="cams-sl"></div>
+    <p class="note" style="padding:0 4px">Singapore-side LTA cameras via data.gov.sg. Images refresh every minute while this screen is open. Tap an image to enlarge.</p>
+  </section>
+
+  <!-- FORECAST -->
+  <section class="tab" id="tab-fc">
+    <div class="card">
+      <div class="chips" id="fcRoutes"></div>
+      <div class="chips" id="fcDays"></div>
+      <div class="bars" id="fcBars"></div>
+      <div class="hours" id="fcHours"></div>
+      <div class="legend">
+        <span><i style="background:var(--l0)"></i>Clear</span>
+        <span><i style="background:var(--l1)"></i>Moderate</span>
+        <span><i style="background:var(--l2)"></i>Heavy</span>
+        <span><i style="background:var(--l3)"></i>Jammed</span>
+        <span><i style="background:var(--accent);border-radius:50%"></i>From your own readings</span>
+      </div>
+    </div>
+    <div class="card" id="fcBest"></div>
+    <p class="note" style="padding:0 4px">Forecast starts from typical Causeway / 2nd Link patterns (weekday peaks, Friday-evening outbound, Sunday-evening return). Every live reading the app takes is saved, and once an hour slot has 2+ readings the app uses your real average instead. School and public holidays are not modelled.</p>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="tab" id="tab-set">
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:8px">Google Maps API key</div>
+      <input type="password" id="keyIn" placeholder="Paste key (AIza...)">
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" id="keySave">Save &amp; test</button>
+        <button class="btn" id="keyShow">Show</button>
+      </div>
+      <div id="keyMsg" class="note" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <label class="sw"><span>Auto-refresh live times every 5 min</span><input type="checkbox" id="autoLive"></label>
+      <label class="sw"><span>Auto-refresh cameras every 1 min</span><input type="checkbox" id="autoCam"></label>
+    </div>
+    <div class="card">
+      <div class="note" id="learnInfo"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="clearLearn">Clear saved readings</button></div>
+    </div>
+    <div class="card note">
+      <b>Getting a key (free tier):</b><br>
+      1. Go to console.cloud.google.com and create a project.<br>
+      2. Enable <b>Routes API</b>.<br>
+      3. Credentials → Create credentials → API key. Restrict it to Routes API.<br>
+      4. Paste it above. Each refresh uses 4 requests; Google's monthly free allowance easily covers personal use with 5-minute refresh only while the app is open.
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-tab="live" class="on"><span class="ic">🚦</span>Live</button>
+  <button data-tab="cams"><span class="ic">📷</span>Cameras</button>
+  <button data-tab="fc"><span class="ic">📈</span>Forecast</button>
+  <button data-tab="set"><span class="ic">⚙️</span>Settings</button>
+</nav>
+
+<div id="viewer"><img id="viewerImg" alt=""><div id="viewerCap"></div></div>
+
+<script>
+'use strict';
+
+/* ---------- bridge: native HTTP + storage ---------- */
+const cbs = {}; let seq = 0;
+window.__cb = function (id, status, body) { const f = cbs[id]; delete cbs[id]; if (f) f(status, body); };
+function http(method, url, headers, body) {
+  return new Promise(function (resolve) {
+    if (!window.Android) {
+      fetch(url, { method: method, headers: headers, body: body || undefined })
+        .then(function (r) { return r.text().then(function (t) { resolve({ status: r.status, body: t }); }); })
+        .catch(function (e) { resolve({ status: 0, body: String(e) }); });
+      return;
+    }
+    const id = 'r' + (++seq);
+    cbs[id] = function (s, b) { resolve({ status: s, body: b }); };
+    window.Android.http(id, method, url, JSON.stringify(headers || {}), body || '');
+  });
+}
+const store = {
+  get: function (k, def) {
+    try {
+      const v = window.Android ? window.Android.load(k) : localStorage.getItem(k);
+      return v ? JSON.parse(v) : def;
+    } catch (e) { return def; }
+  },
+  set: function (k, v) {
+    const s = JSON.stringify(v);
+    if (window.Android) window.Android.save(k, s); else localStorage.setItem(k, s);
+  }
+};
+function openUrl(u) { if (window.Android) window.Android.openUrl(u); else window.open(u, '_blank'); }
+
+/* ---------- time (Singapore) ---------- */
+function sgt(ms) {
+  const d = new Date((ms || Date.now()) + 8 * 3600e3);
+  return { dow: d.getUTCDay(), hour: d.getUTCHours(), min: d.getUTCMinutes() };
+}
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function hhmm(ms) { const t = sgt(ms); return String(t.hour).padStart(2, '0') + ':' + String(t.min).padStart(2, '0'); }
+
+/* ---------- routes ---------- */
+const ROUTES = [
+  { id: 'cw_out', crossing: 'cw', name: 'Causeway', dir: 'SG → JB', o: [1.4295, 103.7693], d: [1.4627, 103.7646] },
+  { id: 'cw_in',  crossing: 'cw', name: 'Causeway', dir: 'JB → SG', o: [1.4627, 103.7646], d: [1.4295, 103.7693] },
+  { id: 'sl_out', crossing: 'sl', name: '2nd Link', dir: 'SG → JB', o: [1.3412, 103.6439], d: [1.4430, 103.5970] },
+  { id: 'sl_in',  crossing: 'sl', name: '2nd Link', dir: 'JB → SG', o: [1.4430, 103.5970], d: [1.3412, 103.6439] }
+];
+const LEVELS = [
+  { name: 'Clear', color: 'var(--l0)' },
+  { name: 'Moderate', color: 'var(--l1)' },
+  { name: 'Heavy', color: 'var(--l2)' },
+  { name: 'Jammed', color: 'var(--l3)' }
+];
+function levelFromDelay(m) { return m < 5 ? 0 : m < 15 ? 1 : m < 30 ? 2 : 3; }
+function mapsUrl(r) {
+  return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + r.o.join(',') + '&destination=' + r.d.join(',');
+}
+
+/* ---------- cameras ---------- */
+const CAMS = {
+  '2701': { label: 'Woodlands Causeway (to Johor)', g: 'cw' },
+  '2702': { label: 'Woodlands Checkpoint', g: 'cw' },
+  '2704': { label: 'BKE near Woodlands', g: 'cw' },
+  '4703': { label: 'Tuas Second Link', g: 'sl' },
+  '4713': { label: 'Tuas Checkpoint', g: 'sl' },
+  '4712': { label: 'AYE near Tuas', g: 'sl' }
+};
+const KEY_CAMS = ['2701', '4703'];
+function distKm(a, b, c, d) { const dx = (b - d) * 111 * Math.cos(a * Math.PI / 180), dy = (a - c) * 111; return Math.sqrt(dx * dx + dy * dy); }
+function camGroup(c) {
+  if (CAMS[c.camera_id]) return CAMS[c.camera_id].g;
+  const la = c.location.latitude, lo = c.location.longitude;
+  if (distKm(la, lo, 1.4466, 103.7690) < 2.5) return 'cw';
+  if (distKm(la, lo, 1.3480, 103.6380) < 3) return 'sl';
+  return null;
+}
+let camData = [], camTime = 0;
+async function loadCams() {
+  const r = await http('GET', 'https://api.data.gov.sg/v1/transport/traffic-images', {}, '');
+  if (r.status !== 200) throw new Error('Camera feed unavailable (' + r.status + ')');
+  const j = JSON.parse(r.body);
+  const cams = (j.items && j.items[0] && j.items[0].cameras) || [];
+  camData = cams.filter(function (c) { return camGroup(c); });
+  camData.sort(function (a, b) {
+    const ka = CAMS[a.camera_id] ? 0 : 1, kb = CAMS[b.camera_id] ? 0 : 1;
+    return ka - kb || a.camera_id.localeCompare(b.camera_id);
+  });
+  camTime = Date.now();
+  renderCams();
+}
+function camHtml(c) {
+  const lab = CAMS[c.camera_id] ? CAMS[c.camera_id].label : 'Camera ' + c.camera_id;
+  const ts = c.timestamp ? hhmm(Date.parse(c.timestamp)) : '';
+  return '<div class="cam"><img loading="lazy" src="' + c.image + '" data-cap="' + lab + ' · ' + ts + '" alt="">' +
+         '<div class="cap"><span>' + lab + '</span><span>' + ts + '</span></div></div>';
+}
+function renderCams() {
+  const by = function (g) { return camData.filter(function (c) { return camGroup(c) === g; }).map(camHtml).join('') || '<div class="note">No cameras found.</div>'; };
+  document.getElementById('cams-cw').innerHTML = by('cw');
+  document.getElementById('cams-sl').innerHTML = by('sl');
+  document.getElementById('live-cams').innerHTML = KEY_CAMS.map(function (id) {
+    const c = camData.find(function (x) { return x.camera_id === id; });
+    return c ? camHtml(c) : '';
+  }).join('');
+}
+
+/* ---------- live jam times ---------- */
+let live = store.get('lastLive', {});   // id -> {total, normal, delay, t}
+let liveErr = '';
+function getKey() { return store.get('apiKey', ''); }
+async function fetchRoute(r, key) {
+  const body = {
+    origin: { location: { latLng: { latitude: r.o[0], longitude: r.o[1] } } },
+    destination: { location: { latLng: { latitude: r.d[0], longitude: r.d[1] } } },
+    travelMode: 'DRIVE',
+    routingPreference: 'TRAFFIC_AWARE'
+  };
+  const res = await http('POST', 'https://routes.googleapis.com/directions/v2:computeRoutes', {
+    'Content-Type': 'application/json',
+    'X-Goog-Api-Key': key,
+    'X-Goog-FieldMask': 'routes.duration,routes.staticDuration,routes.distanceMeters'
+  }, JSON.stringify(body));
+  if (res.status !== 200) {
+    let msg = 'HTTP ' + res.status;
+    try { msg = JSON.parse(res.body).error.message || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  const j = JSON.parse(res.body);
+  const rt = j.routes && j.routes[0];
+  if (!rt) throw new Error('No route returned');
+  const dur = parseInt(rt.duration, 10), st = parseInt(rt.staticDuration || rt.duration, 10);
+  return { total: Math.round(dur / 60), normal: Math.round(st / 60), delay: Math.max(0, Math.round((dur - st) / 60)), t: Date.now() };
+}
+async function loadLive() {
+  const key = getKey();
+  document.getElementById('liveNoKey').style.display = key ? 'none' : 'block';
+  if (!key) { renderLive(); return; }
+  liveErr = '';
+  const results = await Promise.all(ROUTES.map(function (r) {
+    return fetchRoute(r, key).then(function (v) { return [r.id, v]; }).catch(function (e) { liveErr = e.message; return [r.id, null]; });
+  }));
+  results.forEach(function (p) { if (p[1]) { live[p[0]] = p[1]; learn(p[0], p[1].delay); } });
+  store.set('lastLive', live);
+  renderLive();
+}
+function renderLive() {
+  ['cw', 'sl'].forEach(function (cr) {
+    document.getElementById('live-' + cr).innerHTML = ROUTES.filter(function (r) { return r.crossing === cr; }).map(function (r) {
+      const v = live[r.id], key = getKey();
+      let body;
+      if (v && key) {
+        const L = LEVELS[levelFromDelay(v.delay)];
+        const stale = Date.now() - v.t > 20 * 60e3;
+        body = '<div class="top"><div><div class="name">' + r.dir + '</div><div class="dir">' + r.name + '</div></div>' +
+               '<span class="pill" style="background:' + L.color + '">' + L.name + '</span></div>' +
+               '<div class="big">' + v.total + ' <small>min to cross</small></div>' +
+               '<div class="sub">' + (v.delay > 0 ? '+' + v.delay + ' min vs no traffic' : 'No delay') +
+               ' · ' + (stale ? 'last reading ' : 'at ') + hhmm(v.t) + '</div>';
+      } else {
+        const T = typicalLevel(r.id, sgt().dow, sgt().hour);
+        body = '<div class="top"><div><div class="name">' + r.dir + '</div><div class="dir">' + r.name + '</div></div>' +
+               '<span class="pill" style="background:' + LEVELS[T].color + '">Usually ' + LEVELS[T].name.toLowerCase() + '</span></div>' +
+               '<div class="sub">' + (key ? (liveErr ? '<span class="err">' + liveErr + '</span>' : 'Loading…') : 'Typical for this hour') + '</div>';
+      }
+      return '<div class="card route">' + body +
+             '<div class="row"><button class="btn" onclick="openUrl(\'' + mapsUrl(r) + '\')">Open in Maps</button></div></div>';
+    }).join('');
+  });
+}
+
+/* ---------- learning + forecast ---------- */
+function learn(routeId, delay) {
+  const t = sgt(), k = routeId + '|' + t.dow + '|' + t.hour;
+  const log = store.get('learn', {});
+  const last = store.get('learnLast', {});
+  // max one reading per route per 15 min so refresh spam doesn't skew averages
+  if (last[routeId] && Date.now() - last[routeId] < 15 * 60e3) return;
+  const e = log[k] || [0, 0];
+  log[k] = [e[0] + delay, e[1] + 1];
+  last[routeId] = Date.now();
+  store.set('learn', log); store.set('learnLast', last);
+}
+function typicalLevel(id, dow, h) {
+  const inbound = id.slice(-3) === '_in';
+  const link = id.indexOf('sl') === 0;
+  const wk = dow >= 1 && dow <= 5;
+  let L = 0;
+  function up(x) { if (x > L) L = x; }
+  if (inbound) {                       // JB -> SG
+    if (wk && h >= 5 && h <= 7) up(3);
+    if (wk && (h === 4 || h === 8)) up(2);
+    if (wk && h === 9) up(1);
+    if (dow === 0 && h >= 16 && h <= 23) up(3);
+    if (dow === 0 && h >= 12 && h < 16) up(2);
+    if (dow === 1 && h <= 2) up(1);
+    if (dow === 6 && h >= 17 && h <= 22) up(1);
+  } else {                             // SG -> JB
+    if (wk && h >= 17 && h <= 20) up(3);
+    if (wk && (h === 16 || h === 21 || h === 22)) up(2);
+    if (dow === 5 && h >= 14 && h <= 23) up(3);
+    if (dow === 6 && h >= 7 && h <= 12) up(3);
+    if (dow === 6 && h >= 13 && h <= 16) up(2);
+    if (dow === 6 && h <= 1) up(1);
+  }
+  if (link) L = Math.max(0, L - 1);
+  return L;
+}
+function forecastLevel(id, dow, h) {
+  const e = store.get('learn', {})[id + '|' + dow + '|' + h];
+  if (e && e[1] >= 2) return { L: levelFromDelay(e[0] / e[1]), learned: true, avg: Math.round(e[0] / e[1]) };
+  return { L: typicalLevel(id, dow, h), learned: false };
+}
+let fcRoute = 'cw_out', fcDay = 0;
+function renderForecast() {
+  document.getElementById('fcRoutes').innerHTML = ROUTES.map(function (r) {
+    return '<button class="chip' + (r.id === fcRoute ? ' on' : '') + '" data-r="' + r.id + '">' + r.name + ' ' + r.dir + '</button>';
+  }).join('');
+  const today = sgt().dow;
+  let days = '';
+  for (let i = 0; i < 7; i++) {
+    const dw = (today + i) % 7;
+    days += '<button class="chip' + (i === fcDay ? ' on' : '') + '" data-d="' + i + '">' + (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : DAYS[dw]) + '</button>';
+  }
+  document.getElementById('fcDays').innerHTML = days;
+  const dow = (today + fcDay) % 7, nowH = sgt().hour;
+  let bars = '', hours = '';
+  const slots = [];
+  for (let h = 0; h < 24; h++) {
+    const f = forecastLevel(fcRoute, dow, h); slots.push(f);
+    bars += '<div class="bar' + (fcDay === 0 && h === nowH ? ' now' : '') + (f.learned ? ' learned' : '') +
+            '" style="height:' + (18 + f.L * 27) + '%;background:' + LEVELS[f.L].color + '"></div>';
+    hours += '<span>' + (h % 3 === 0 ? h : '') + '</span>';
+  }
+  document.getElementById('fcBars').innerHTML = bars;
+  document.getElementById('fcHours').innerHTML = hours;
+
+  // best windows
+  const start = fcDay === 0 ? nowH : 5;
+  const clear = [];
+  for (let h = start; h < 24; h++) if (slots[h].L === 0) clear.push(h);
+  const bad = [];
+  for (let h = 0; h < 24; h++) if (slots[h].L >= 2) bad.push(h);
+  const r = ROUTES.find(function (x) { return x.id === fcRoute; });
+  document.getElementById('fcBest').innerHTML =
+    '<div style="font-weight:700;margin-bottom:6px">' + r.name + ' ' + r.dir + ' · ' + (fcDay === 0 ? 'Today' : DAYS[dow]) + '</div>' +
+    '<div class="note">Best times: <b>' + (clear.length ? ranges(clear) : 'none clear — pick the lightest slot') + '</b><br>' +
+    'Avoid: <b>' + (bad.length ? ranges(bad) : 'nothing major expected') + '</b></div>';
+}
+function ranges(hs) {
+  const out = []; let s = hs[0], p = hs[0];
+  for (let i = 1; i <= hs.length; i++) {
+    if (hs[i] === p + 1) { p = hs[i]; continue; }
+    out.push(String(s).padStart(2, '0') + ':00–' + String((p + 1) % 24).padStart(2, '0') + ':00');
+    s = p = hs[i];
+  }
+  return out.join(', ');
+}
+
+/* ---------- settings ---------- */
+function renderSettings() {
+  document.getElementById('keyIn').value = getKey();
+  document.getElementById('autoLive').checked = store.get('autoLive', true);
+  document.getElementById('autoCam').checked = store.get('autoCam', true);
+  const n = Object.values(store.get('learn', {})).reduce(function (a, e) { return a + e[1]; }, 0);
+  document.getElementById('learnInfo').innerHTML = '<b>' + n + '</b> live readings saved for your forecast.';
+}
+
+/* ---------- UI wiring ---------- */
+let curTab = 'live';
+function setTab(t) {
+  curTab = t;
+  document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
+  document.querySelectorAll('.tab').forEach(function (s) { s.classList.toggle('on', s.id === 'tab-' + t); });
+  if (t === 'fc') renderForecast();
+  if (t === 'set') renderSettings();
+  if (t === 'cams' && Date.now() - camTime > 55e3) refreshCams();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(function (b) { b.onclick = function () { setTab(b.dataset.tab); }; });
+document.getElementById('fcRoutes').onclick = function (e) { const r = e.target.dataset.r; if (r) { fcRoute = r; renderForecast(); } };
+document.getElementById('fcDays').onclick = function (e) { const d = e.target.dataset.d; if (d !== undefined) { fcDay = +d; renderForecast(); } };
+
+document.addEventListener('click', function (e) {
+  if (e.target.tagName === 'IMG' && e.target.closest('.cam')) {
+    document.getElementById('viewerImg').src = e.target.src;
+    document.getElementById('viewerCap').textContent = e.target.dataset.cap || '';
+    document.getElementById('viewer').style.display = 'flex';
+  }
+});
+document.getElementById('viewer').onclick = function () { this.style.display = 'none'; };
+window.onBack = function () {
+  const v = document.getElementById('viewer');
+  if (v.style.display === 'flex') { v.style.display = 'none'; return true; }
+  if (curTab !== 'live') { setTab('live'); return true; }
+  return false;
+};
+
+document.getElementById('keyShow').onclick = function () {
+  const i = document.getElementById('keyIn'); i.type = i.type === 'password' ? 'text' : 'password';
+};
+document.getElementById('keySave').onclick = async function () {
+  const k = document.getElementById('keyIn').value.trim();
+  const msg = document.getElementById('keyMsg');
+  store.set('apiKey', k);
+  if (!k) { msg.textContent = 'Key removed.'; live = {}; store.set('lastLive', {}); renderLive(); return; }
+  msg.innerHTML = '<span class="spin">↻</span> Testing…';
+  try { await fetchRoute(ROUTES[0], k); msg.innerHTML = '<span style="color:var(--l0)">✓ Key works.</span>'; refreshLive(); }
+  catch (e) { msg.innerHTML = '<span class="err">✗ ' + e.message + '</span>'; }
+};
+document.getElementById('autoLive').onchange = function () { store.set('autoLive', this.checked); };
+document.getElementById('autoCam').onchange = function () { store.set('autoCam', this.checked); };
+document.getElementById('clearLearn').onclick = function () { store.set('learn', {}); store.set('learnLast', {}); renderSettings(); };
+
+/* ---------- refresh loop ---------- */
+let busy = false;
+function setUpd() { document.getElementById('upd').textContent = 'Updated ' + hhmm(Date.now()); }
+async function refreshCams() {
+  try { await loadCams(); } catch (e) {
+    document.getElementById('cams-cw').innerHTML = '<div class="err">' + e.message + '</div>';
+  }
+}
+async function refreshLive() { try { await loadLive(); } catch (e) { liveErr = e.message; renderLive(); } }
+async function refreshAll() {
+  if (busy) return; busy = true;
+  const b = document.getElementById('refreshBtn'); b.innerHTML = '<span class="spin">↻</span>';
+  await Promise.all([refreshCams(), refreshLive()]);
+  b.textContent = '↻'; busy = false; setUpd();
+}
+document.getElementById('refreshBtn').onclick = refreshAll;
+
+let timers = [];
+function startTimers() {
+  stopTimers();
+  timers.push(setInterval(function () { if (store.get('autoCam', true) && (curTab === 'cams' || curTab === 'live')) { refreshCams().then(setUpd); } }, 60e3));
+  timers.push(setInterval(function () { if (store.get('autoLive', true) && getKey()) { refreshLive().then(setUpd); } }, 5 * 60e3));
+}
+function stopTimers() { timers.forEach(clearInterval); timers = []; }
+let pausedAt = 0;
+window.onAppPause = function () { pausedAt = Date.now(); stopTimers(); };
+window.onAppResume = function () {
+  startTimers();
+  if (pausedAt && Date.now() - pausedAt > 60e3) refreshAll();
+};
+
+renderLive();
+refreshAll();
+startTimers();
+</script>
+</body>
+</html>
